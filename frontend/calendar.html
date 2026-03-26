@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Calendar</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body.light{--bg:#f0f2f5;--sidebar:#1a1a2e;--sidebar-text:#fff;--sidebar-muted:#aaa;--sidebar-hover:#2e2e4e;--card:#fff;--text:#1a1a2e;--sub:#888;--border:#e0e0e0;--cat-bg:#f5f5f5;--topbar:#fff;}
+    body.dark{--bg:#0f0f1a;--sidebar:#0a0a14;--sidebar-text:#fff;--sidebar-muted:#555;--sidebar-hover:#1a1a2e;--card:#1a1a2e;--text:#f0f0f0;--sub:#666;--border:#2e2e4e;--cat-bg:#0f0f1a;--topbar:#1a1a2e;}
+    body{font-family:'Segoe UI',sans-serif;background:var(--bg);display:flex;height:100vh;overflow:hidden;transition:background 0.3s;}
+    .sidebar{width:220px;background:var(--sidebar);display:flex;flex-direction:column;padding:20px 0;flex-shrink:0;}
+    .profile{display:flex;align-items:center;gap:10px;padding:10px 20px 24px;border-bottom:1px solid var(--border);}
+    .avatar{width:38px;height:38px;background:#4a90d9;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px;color:#fff;flex-shrink:0;}
+    .profile span{font-size:14px;font-weight:600;color:var(--sidebar-text);}
+    .sidebar nav{flex:1;padding-top:10px;}
+    .sidebar nav a{display:flex;align-items:center;gap:12px;padding:12px 20px;color:var(--sidebar-muted);text-decoration:none;font-size:14px;transition:background 0.2s,color 0.2s;}
+    .sidebar nav a:hover,.sidebar nav a.active{background:var(--sidebar-hover);color:var(--sidebar-text);}
+    .sidebar nav a .icon{font-size:18px;}
+    .main{flex:1;display:flex;flex-direction:column;overflow-y:auto;}
+    .topbar{background:var(--topbar);padding:14px 28px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;transition:background 0.3s;}
+    .topbar h2{font-size:18px;color:var(--text);}
+    .top-actions{display:flex;gap:12px;}
+    .top-actions button{padding:7px 16px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;}
+    .btn-theme{background:#4a90d9;color:#fff;}
+    .btn-change{background:var(--cat-bg);color:var(--text);border:1px solid var(--border)!important;}
+    .content{padding:28px;flex:1;}
+    .cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+    .cal-title{font-size:20px;font-weight:700;color:var(--text);}
+    .cal-nav button{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 16px;cursor:pointer;font-size:14px;margin-left:8px;transition:all 0.2s;}
+    .cal-nav button:hover{background:#4a90d9;color:#fff;border-color:#4a90d9;}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:24px;}
+    .cal-day-name{text-align:center;font-size:12px;font-weight:700;color:var(--sub);padding:8px 0;text-transform:uppercase;}
+    .cal-day{background:var(--card);border-radius:12px;border:2px solid var(--border);padding:10px 6px;text-align:center;cursor:pointer;transition:all 0.2s;min-height:65px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;}
+    .cal-day:hover{border-color:#4a90d9;box-shadow:0 2px 8px rgba(74,144,217,0.2);}
+    .cal-day.has-expense{border-color:#4a90d9;}
+    body.light .cal-day.has-expense{background:#f0f7ff;}
+    body.dark .cal-day.has-expense{background:#0f1e2e;}
+    .cal-day.selected{border-color:#4a90d9!important;background:#4a90d9!important;}
+    .cal-day.selected .day-num{color:#fff!important;font-weight:700;}
+    .cal-day.selected .day-amt{color:#fff!important;background:rgba(255,255,255,0.25)!important;}
+    .cal-day.empty{background:transparent!important;border-color:transparent!important;cursor:default;pointer-events:none;}
+    .cal-day.today .day-num{color:#4a90d9;font-weight:700;text-decoration:underline;}
+    .day-num{font-size:14px;font-weight:600;color:var(--text);}
+    .day-amt{font-size:10px;color:#e74c3c;font-weight:700;background:#ffe8e8;padding:2px 6px;border-radius:4px;}
+    .day-detail{background:var(--card);border-radius:16px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,0.07);animation:fadeUp 0.2s ease;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+    .day-detail h3{font-size:16px;font-weight:700;color:var(--text);margin-bottom:16px;}
+    .detail-list{display:flex;flex-direction:column;gap:10px;}
+    .detail-item{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--cat-bg);border-radius:12px;border:1px solid var(--border);}
+    .detail-left{display:flex;align-items:center;gap:12px;}
+    .detail-icon{font-size:22px;}
+    .detail-name{font-size:13px;font-weight:600;color:var(--text);}
+    .detail-meta{font-size:11px;color:var(--sub);margin-top:2px;}
+    .detail-amt{font-size:15px;font-weight:700;color:#e74c3c;}
+    .detail-total{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:12px;margin-top:6px;border:2px solid #4a90d9;}
+    body.light .detail-total{background:#f0f7ff;}
+    body.dark .detail-total{background:#0f1e2e;}
+    .tot-label{font-size:14px;font-weight:700;color:var(--text);}
+    .tot-val{font-size:16px;font-weight:700;color:#e74c3c;}
+    .no-data{text-align:center;color:var(--sub);padding:28px 0;font-size:14px;}
+  </style>
+</head>
+<body class="light">
+  <!-- ✅ FIXED SIDEBAR — no Add Account, no Add Income -->
+  <div class="sidebar">
+    <div class="profile">
+      <div class="avatar" id="avatar-letter"></div>
+      <span id="sidebar-name"></span>
+    </div>
+    <nav>
+      <a href="home.html"><span class="icon">🏠</span> Home</a>
+      <a href="transactions.html"><span class="icon">🧾</span> Recent Transactions</a>
+      <a href="analysis.html"><span class="icon">📊</span> Analysis</a>
+      <a href="calendar.html" class="active"><span class="icon">📅</span> Calendar</a>
+      <a href="budget.html"><span class="icon">🔔</span> Add Budget</a>
+      <a href="profile.html"><span class="icon">👤</span> Edit Profile</a>
+      <a href="settings.html"><span class="icon">⚙️</span> Settings</a>
+    </nav>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <h2>📅 Calendar</h2>
+      <div class="top-actions">
+        <button class="btn-theme" onclick="toggleTheme()" id="theme-btn">🌙 Dark Mode</button>
+        <button class="btn-change" onclick="logout()">Change Account</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="cal-header">
+        <div class="cal-title" id="cal-title">Loading...</div>
+        <div class="cal-nav">
+          <button onclick="changeMonth(-1)">◀ Prev</button>
+          <button onclick="changeMonth(1)">Next ▶</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div id="day-detail-wrap"></div>
+    </div>
+  </div>
+  <script>
+    const userId=localStorage.getItem('userId'), name=localStorage.getItem('username');
+    if(!userId||!name){ window.location.href='login.html'; }
+    document.getElementById('sidebar-name').textContent=name;
+    document.getElementById('avatar-letter').textContent=name.charAt(0).toUpperCase();
+    applyTheme(localStorage.getItem('theme')||'light');
+    function applyTheme(t){ document.body.className=t; document.getElementById('theme-btn').textContent=t==='light'?'🌙 Dark Mode':'☀️ Light Mode'; localStorage.setItem('theme',t); }
+    function toggleTheme(){ applyTheme(document.body.className==='light'?'dark':'light'); }
+    function logout(){ localStorage.clear(); window.location.href='login.html'; }
+ 
+    const catIcons={food:'🍽️',rent:'🏠',shopping:'🛍️',travel:'✈️',health:'💊',fun:'🎮',other:'📦',income:'💰'};
+    const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    let currentYear=new Date().getFullYear(), currentMonth=new Date().getMonth()+1, calData={}, selectedDay=null;
+ 
+    async function loadCalendar(){
+      document.getElementById('cal-title').textContent=`${monthNames[currentMonth-1]} ${currentYear}`;
+      document.getElementById('cal-grid').innerHTML='<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--sub)">Loading...</div>';
+      document.getElementById('day-detail-wrap').innerHTML='';
+      try{
+        const res=await fetch(`http://localhost:5000/calendar/${userId}/${currentYear}/${currentMonth}`);
+        if(!res.ok) throw new Error();
+        calData=await res.json(); renderCalendar();
+      }catch{ document.getElementById('cal-grid').innerHTML='<div style="grid-column:1/-1;text-align:center;padding:20px;color:red">Failed to load.</div>'; }
+    }
+ 
+    function renderCalendar(){
+      const grid=document.getElementById('cal-grid');
+      const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const firstDay=new Date(currentYear,currentMonth-1,1).getDay();
+      const daysInMonth=new Date(currentYear,currentMonth,0).getDate();
+      const today=new Date();
+      let html=dayNames.map(d=>`<div class="cal-day-name">${d}</div>`).join('');
+      for(let i=0;i<firstDay;i++) html+=`<div class="cal-day empty"></div>`;
+      for(let d=1;d<=daysInMonth;d++){
+        const hasExp=calData[d]&&calData[d].total>0;
+        const isToday=today.getDate()===d&&today.getMonth()===currentMonth-1&&today.getFullYear()===currentYear;
+        const isSel=selectedDay===d;
+        html+=`<div class="cal-day ${hasExp?'has-expense':''} ${isToday?'today':''} ${isSel?'selected':''}" onclick="showDay(${d})">
+          <div class="day-num">${d}</div>${hasExp?`<div class="day-amt">₹${calData[d].total}</div>`:''}
+        </div>`;
+      }
+      grid.innerHTML=html;
+    }
+ 
+    function showDay(d){
+      selectedDay=d; renderCalendar();
+      const wrap=document.getElementById('day-detail-wrap');
+      const dateStr=`${d} ${monthNames[currentMonth-1]} ${currentYear}`;
+      if(!calData[d]||!calData[d].items||!calData[d].items.length){ wrap.innerHTML=`<div class="day-detail"><h3>📅 ${dateStr}</h3><div class="no-data">😊 No expenses on this day</div></div>`; wrap.scrollIntoView({behavior:'smooth'}); return; }
+      const items=calData[d].items.map(e=>`<div class="detail-item"><div class="detail-left"><div class="detail-icon">${catIcons[e.category]||'📦'}</div><div><div class="detail-name">${e.title||e.category}</div><div class="detail-meta">${e.category} · ${e.paymentType==='online'?'💳 Online':'💵 Cash'}</div></div></div><div class="detail-amt">-₹${e.amount}</div></div>`).join('');
+      wrap.innerHTML=`<div class="day-detail"><h3>📅 Expenses on ${dateStr}</h3><div class="detail-list">${items}<div class="detail-total"><span class="tot-label">Total Spent</span><span class="tot-val">-₹${calData[d].total}</span></div></div></div>`;
+      wrap.scrollIntoView({behavior:'smooth'});
+    }
+ 
+    function changeMonth(dir){ selectedDay=null; currentMonth+=dir; if(currentMonth>12){currentMonth=1;currentYear++;} if(currentMonth<1){currentMonth=12;currentYear--;} loadCalendar(); }
+    loadCalendar();
+  </script>
+</body>
+</html>
+ 

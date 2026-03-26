@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Add Budget</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .step-badge{display:inline-flex;align-items:center;background:#e8f4ff;color:#4a90d9;font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;margin-bottom:14px;border:1px solid #b3d4f5;}
+    body.dark .step-badge{background:#0f1e2e;}
+    .input-row{display:flex;gap:10px;align-items:center;margin-top:4px;}
+    .input-row .rupee-wrap{flex:1;}
+    .btn-next{background:#4a90d9;color:#fff;border:none;padding:11px 22px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Segoe UI',sans-serif;white-space:nowrap;}
+    .btn-next:hover{background:#357abd;}
+    .income-confirmed{display:none;background:linear-gradient(135deg,#27ae60,#2ecc71);border-radius:14px;padding:20px 24px;margin-bottom:22px;color:#fff;}
+    .income-confirmed.show{display:flex;align-items:center;justify-content:space-between;}
+    .inc-left .inc-lbl{font-size:12px;opacity:0.85;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+    .inc-left .inc-val{font-size:28px;font-weight:800;}
+    .btn-edit-inc{background:rgba(255,255,255,0.25);color:#fff;border:1px solid rgba(255,255,255,0.5);padding:8px 16px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Segoe UI',sans-serif;}
+    .fields-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;}
+    .budget-step{display:none;}
+    .budget-step.show{display:block;}
+    .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:4px;}
+    .sum-item{background:var(--cat-bg);border-radius:11px;padding:14px 16px;border:1px solid var(--border);}
+    .s-lbl{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;}
+    .s-val{font-size:20px;font-weight:700;color:#4a90d9;}
+    .s-val.green{color:#27ae60;}
+  </style>
+</head>
+<body class="light">
+  <div class="sidebar">
+    <div class="profile">
+      <div class="avatar" id="avatar-letter">?</div>
+      <span id="sidebar-name"></span>
+    </div>
+    <nav>
+      <a href="home.html"><span class="icon">🏠</span> Home</a>
+      <a href="transactions.html"><span class="icon">🧾</span> Recent Transactions</a>
+      <a href="analysis.html"><span class="icon">📊</span> Analysis</a>
+      <a href="calendar.html"><span class="icon">📅</span> Calendar</a>
+      <a href="budget.html" class="active"><span class="icon">🔔</span> Add Budget</a>
+      <a href="profile.html"><span class="icon">👤</span> Edit Profile</a>
+      <a href="settings.html"><span class="icon">⚙️</span> Settings</a>
+    </nav>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <h2>🔔 Add Budget</h2>
+      <div class="top-actions">
+        <button class="btn-theme" onclick="toggleTheme()" id="theme-btn">🌙 Dark Mode</button>
+        <button class="btn-change" onclick="logout()">Change Account</button>
+      </div>
+    </div>
+    <div class="content">
+
+      <!-- STEP 1 — Total Income -->
+      <div class="card" id="step1-card">
+        <div class="step-badge">Step 1 of 2</div>
+        <div class="card-title">💰 Enter Your Total Income</div>
+        <div class="card-sub">We use this to show Budget Income on your Home page and track savings</div>
+        <div class="input-row">
+          <div class="rupee-wrap form-group" style="margin-bottom:0">
+            <span class="r-sym">₹</span>
+            <input type="number" id="income-input" placeholder="e.g. 15000" min="0" onkeydown="if(event.key==='Enter')setIncome()">
+          </div>
+          <button class="btn-next" onclick="setIncome()">Next →</button>
+        </div>
+      </div>
+
+      <!-- Income confirmed banner -->
+      <div class="income-confirmed" id="income-confirmed">
+        <div class="inc-left">
+          <div class="inc-lbl">Your Total Income</div>
+          <div class="inc-val" id="income-val-show">₹0</div>
+        </div>
+        <button class="btn-edit-inc" onclick="editIncome()">✏️ Change</button>
+      </div>
+
+      <!-- STEP 2 — Budget amounts -->
+      <div class="budget-step" id="step2">
+        <div class="card">
+          <div class="step-badge">Step 2 of 2</div>
+          <div class="card-title">📊 Set Your Spending Budget</div>
+          <div class="card-sub">Monthly, weekly, daily limits and saving goal</div>
+          <div class="fields-grid">
+            <div class="form-group">
+              <label>Monthly Budget</label>
+              <div class="rupee-wrap"><span class="r-sym">₹</span><input type="number" id="b-monthly" placeholder="e.g. 6000" min="0"></div>
+            </div>
+            <div class="form-group">
+              <label>Weekly Budget</label>
+              <div class="rupee-wrap"><span class="r-sym">₹</span><input type="number" id="b-weekly" placeholder="e.g. 3000" min="0"></div>
+            </div>
+            <div class="form-group">
+              <label>Daily Budget</label>
+              <div class="rupee-wrap"><span class="r-sym">₹</span><input type="number" id="b-daily" placeholder="e.g. 500" min="0"></div>
+            </div>
+            <div class="form-group">
+              <label>Saving Goal</label>
+              <div class="rupee-wrap"><span class="r-sym">₹</span><input type="number" id="b-saving" placeholder="e.g. 1000" min="0"></div>
+            </div>
+          </div>
+          <button class="btn-success" onclick="saveBudget()">💾 Save Budget</button>
+        </div>
+
+        <!-- Summary shown after save -->
+        <div class="card" id="summary-card" style="display:none;">
+          <div class="card-title" style="margin-bottom:16px;">✅ Budget Summary</div>
+          <div class="summary-grid">
+            <div class="sum-item"><div class="s-lbl">Total Income</div><div class="s-val green" id="sum-income">₹0</div></div>
+            <div class="sum-item"><div class="s-lbl">Monthly Budget</div><div class="s-val" id="sum-monthly">₹0</div></div>
+            <div class="sum-item"><div class="s-lbl">Weekly Budget</div><div class="s-val" id="sum-weekly">₹0</div></div>
+            <div class="sum-item"><div class="s-lbl">Daily Budget</div><div class="s-val" id="sum-daily">₹0</div></div>
+            <div class="sum-item"><div class="s-lbl">Saving Goal</div><div class="s-val green" id="sum-saving">₹0</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script>
+    const userId = localStorage.getItem('userId');
+    const uname  = localStorage.getItem('username');
+    if (!userId || !uname) { window.location.href = 'login.html'; }
+    document.getElementById('sidebar-name').textContent  = uname;
+    document.getElementById('avatar-letter').textContent = uname.charAt(0).toUpperCase();
+    applyTheme(localStorage.getItem('theme') || 'light');
+    function applyTheme(t) { document.body.className = t; document.getElementById('theme-btn').textContent = t === 'light' ? '🌙 Dark Mode' : '☀️ Light Mode'; localStorage.setItem('theme', t); }
+    function toggleTheme() { applyTheme(document.body.className === 'light' ? 'dark' : 'light'); }
+    function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+    function showToast(msg, err = false) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' error' : ''); setTimeout(() => t.className = 'toast', 3000); }
+    function fmt(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+
+    // ✅ KEY must match exactly what home.html reads
+    const BUDGET_KEY = 'budget_' + userId;
+
+    function setIncome() {
+      const val = parseFloat(document.getElementById('income-input').value);
+      if (!val || val <= 0) { showToast('Enter a valid income!', true); return; }
+      // ✅ Save income into budget object in localStorage
+      const b = JSON.parse(localStorage.getItem(BUDGET_KEY) || '{}');
+      b.income = val;
+      localStorage.setItem(BUDGET_KEY, JSON.stringify(b));
+      // Show confirmed banner, reveal step 2
+      document.getElementById('step1-card').style.display = 'none';
+      document.getElementById('income-confirmed').classList.add('show');
+      document.getElementById('income-val-show').textContent = fmt(val);
+      document.getElementById('step2').classList.add('show');
+      // Pre-fill if existing budget
+      if (b.monthly) document.getElementById('b-monthly').value = b.monthly;
+      if (b.weekly)  document.getElementById('b-weekly').value  = b.weekly;
+      if (b.daily)   document.getElementById('b-daily').value   = b.daily;
+      if (b.saving)  document.getElementById('b-saving').value  = b.saving;
+      if (b.monthly || b.weekly || b.daily) showSummary(b);
+    }
+
+    function editIncome() {
+      document.getElementById('step1-card').style.display = 'block';
+      document.getElementById('income-confirmed').classList.remove('show');
+      document.getElementById('step2').classList.remove('show');
+      document.getElementById('summary-card').style.display = 'none';
+    }
+
+    function saveBudget() {
+      const b = JSON.parse(localStorage.getItem(BUDGET_KEY) || '{}');
+      b.monthly = parseFloat(document.getElementById('b-monthly').value) || 0;
+      b.weekly  = parseFloat(document.getElementById('b-weekly').value)  || 0;
+      b.daily   = parseFloat(document.getElementById('b-daily').value)   || 0;
+      b.saving  = parseFloat(document.getElementById('b-saving').value)  || 0;
+      if (!b.monthly && !b.weekly && !b.daily) { showToast('Enter at least one budget amount!', true); return; }
+      // ✅ Save with same key — home.html reads this exact key
+      localStorage.setItem(BUDGET_KEY, JSON.stringify(b));
+      showToast('✅ Budget saved! Home page will now show your income.');
+      showSummary(b);
+    }
+
+    function showSummary(b) {
+      document.getElementById('sum-income').textContent  = fmt(b.income  || 0);
+      document.getElementById('sum-monthly').textContent = fmt(b.monthly || 0);
+      document.getElementById('sum-weekly').textContent  = fmt(b.weekly  || 0);
+      document.getElementById('sum-daily').textContent   = fmt(b.daily   || 0);
+      document.getElementById('sum-saving').textContent  = fmt(b.saving  || 0);
+      document.getElementById('summary-card').style.display = 'block';
+    }
+
+    // ─── On page load — restore saved state ───────────────────────
+    const saved = JSON.parse(localStorage.getItem(BUDGET_KEY) || '{}');
+    if (saved.income) {
+      document.getElementById('income-input').value = saved.income;
+      document.getElementById('step1-card').style.display = 'none';
+      document.getElementById('income-confirmed').classList.add('show');
+      document.getElementById('income-val-show').textContent = fmt(saved.income);
+      document.getElementById('step2').classList.add('show');
+      if (saved.monthly) document.getElementById('b-monthly').value = saved.monthly;
+      if (saved.weekly)  document.getElementById('b-weekly').value  = saved.weekly;
+      if (saved.daily)   document.getElementById('b-daily').value   = saved.daily;
+      if (saved.saving)  document.getElementById('b-saving').value  = saved.saving;
+      if (saved.monthly || saved.weekly || saved.daily) showSummary(saved);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Settings</title>
+  <link rel="stylesheet" href="shared.css">
+</head>
+<body class="light">
+  <div class="sidebar">
+    <div class="profile">
+      <div class="avatar" id="avatar-letter">?</div>
+      <span id="sidebar-name"></span>
+    </div>
+    <nav>
+      <a href="home.html"><span class="icon">&#127968;</span> Home</a>
+      <a href="transactions.html"><span class="icon">&#129534;</span> Recent Transactions</a>
+      <a href="analysis.html"><span class="icon">&#128202;</span> Analysis</a>
+      <a href="calendar.html"><span class="icon">&#128197;</span> Calendar</a>
+      <a href="budget.html"><span class="icon">&#128276;</span> Add Budget</a>
+      <a href="profile.html"><span class="icon">&#128100;</span> Edit Profile</a>
+      <a href="settings.html" class="active"><span class="icon">&#9881;</span> Settings</a>
+    </nav>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <h2>Settings</h2>
+      <div class="top-actions">
+        <button class="btn-theme" onclick="toggleTheme()" id="theme-btn">Dark Mode</button>
+        <button class="btn-change" onclick="logout()">Change Account</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="card-title">Appearance</div>
+        <div class="card-sub">Toggle between light and dark theme</div>
+        <div class="theme-row">
+          <div><div style="font-size:14px;font-weight:600;color:var(--text)">Dark Mode</div><div style="font-size:12px;color:var(--sub);margin-top:2px">Switch app theme</div></div>
+          <label class="toggle-switch"><input type="checkbox" id="theme-toggle" onchange="handleTheme(this)"><span class="slider"></span></label>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Change Password</div>
+        <div class="card-sub">Update your login password</div>
+        <div class="form-group"><label>Current Password</label><div class="pw-wrap"><input type="password" id="cur-pw" placeholder="Current password"><button class="pw-toggle" onclick="tpw('cur-pw',this)">&#128065;</button></div></div>
+        <div class="form-group"><label>New Password</label><div class="pw-wrap"><input type="password" id="new-pw" placeholder="Min 6 characters"><button class="pw-toggle" onclick="tpw('new-pw',this)">&#128065;</button></div></div>
+        <div class="form-group"><label>Confirm Password</label><div class="pw-wrap"><input type="password" id="conf-pw" placeholder="Repeat new password"><button class="pw-toggle" onclick="tpw('conf-pw',this)">&#128065;</button></div></div>
+        <button class="btn-primary" onclick="changePw()">Update Password</button>
+      </div>
+      <div class="danger-zone">
+        <div class="danger-title">Danger Zone</div>
+        <div class="danger-sub">Permanent — cannot be undone</div>
+        <div class="danger-warn">Deleting your account removes ALL data permanently.</div>
+        <button class="btn-danger" onclick="openDel()">Delete My Account</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="del-modal" onclick="if(event.target===this)closeDel()">
+    <div class="modal">
+      <div class="modal-header"><div class="modal-title" style="color:#e74c3c">Delete Account?</div><button class="modal-close" onclick="closeDel()">x</button></div>
+      <p style="font-size:13px;color:var(--sub);margin-bottom:16px;line-height:1.6">This will permanently delete your account and all transactions.</p>
+      <div class="form-group"><label>Enter password to confirm</label><input type="password" id="del-pw" placeholder="Your password"></div>
+      <div style="display:flex;gap:10px">
+        <button onclick="closeDel()" style="flex:1;padding:10px;background:var(--cat-bg);color:var(--text);border:1px solid var(--border);border-radius:10px;cursor:pointer;font-family:inherit">Cancel</button>
+        <button onclick="delAcc()" style="flex:1;padding:10px;background:#e74c3c;color:#fff;border:none;border-radius:10px;cursor:pointer;font-family:inherit;font-weight:700">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script>
+    const userId=localStorage.getItem('userId'),uname=localStorage.getItem('username');
+    if(!userId||!uname){window.location.href='login.html';}
+    document.getElementById('sidebar-name').textContent=uname;
+    document.getElementById('avatar-letter').textContent=uname.charAt(0).toUpperCase();
+    const ct=localStorage.getItem('theme')||'light';
+    applyTheme(ct);document.getElementById('theme-toggle').checked=ct==='dark';
+    function applyTheme(t){document.body.className=t;document.getElementById('theme-btn').textContent=t==='light'?'Dark Mode':'Light Mode';localStorage.setItem('theme',t);}
+    function toggleTheme(){const t=document.body.className==='light'?'dark':'light';applyTheme(t);document.getElementById('theme-toggle').checked=t==='dark';}
+    function handleTheme(el){applyTheme(el.checked?'dark':'light');}
+    function logout(){localStorage.clear();window.location.href='login.html';}
+    function showToast(msg,err=false){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(err?' error':'');setTimeout(()=>t.className='toast',3000);}
+    function tpw(id,btn){const i=document.getElementById(id);i.type=i.type==='password'?'text':'password';btn.innerHTML=i.type==='password'?'&#128065;':'&#128584;';}
+    async function changePw(){
+      const cur=document.getElementById('cur-pw').value,nw=document.getElementById('new-pw').value,cf=document.getElementById('conf-pw').value;
+      if(!cur||!nw||!cf){showToast('Fill all fields!',true);return;}
+      if(nw.length<6){showToast('Min 6 characters!',true);return;}
+      if(nw!==cf){showToast('Passwords do not match!',true);return;}
+      try{const r=await(await fetch('http://localhost:5000/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId,currentPassword:cur,newPassword:nw})})).json();
+        if(r.success){showToast('Password updated!');['cur-pw','new-pw','conf-pw'].forEach(id=>document.getElementById(id).value='');}else showToast(r.message||'Wrong password!',true);}
+      catch{showToast('Server not available',true);}
+    }
+    function openDel(){document.getElementById('del-modal').classList.add('open');}
+    function closeDel(){document.getElementById('del-modal').classList.remove('open');document.getElementById('del-pw').value='';}
+    async function delAcc(){
+      const pw=document.getElementById('del-pw').value;
+      if(!pw){showToast('Enter password!',true);return;}
+      try{const r=await(await fetch('http://localhost:5000/delete-account',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId,password:pw})})).json();
+        if(r.success){showToast('Account deleted!');setTimeout(()=>{localStorage.clear();window.location.href='login.html';},1500);}else showToast(r.message||'Wrong password!',true);}
+      catch{showToast('Server not available',true);}
+    }
+  </script>
+</body>
+</html>

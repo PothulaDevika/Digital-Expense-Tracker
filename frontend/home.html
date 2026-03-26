@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Home</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .stat-card.income .stat-value{color:#27ae60;}
+    .stat-card.spent  .stat-value{color:#e74c3c;}
+    .stat-card.balance .stat-value{color:#4a90d9;}
+    .balance-card{background:var(--card);border-radius:14px;padding:24px 28px;margin-bottom:24px;box-shadow:0 2px 8px rgba(0,0,0,0.07);}
+    .balance-card h3{font-size:13px;color:var(--sub);margin-bottom:14px;text-transform:uppercase;letter-spacing:0.4px;}
+    .categories{display:flex;gap:16px;flex-wrap:wrap;}
+    .category-item{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:transform 0.15s;}
+    .category-item:hover{transform:translateY(-3px);}
+    .cat-icon{width:60px;height:60px;background:var(--cat-bg);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;border:2px solid var(--cat-border);transition:all 0.2s;}
+    .category-item:hover .cat-icon{background:#e0e8ff;border-color:#4a90d9;}
+    .category-item.active-cat .cat-icon{background:#4a90d9;border-color:#357abd;}
+    .category-item span{font-size:12px;color:var(--sub);}
+    .voice-section{background:var(--card);border-radius:14px;padding:28px;margin-bottom:24px;box-shadow:0 2px 8px rgba(0,0,0,0.07);display:flex;flex-direction:column;align-items:center;gap:16px;}
+    .voice-btn{width:72px;height:72px;background:linear-gradient(135deg,#4a90d9,#357abd);border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:30px;box-shadow:0 6px 20px rgba(74,144,217,0.4);transition:all 0.2s;position:relative;}
+    .voice-btn:hover{transform:scale(1.07);}
+    .voice-btn.listening{background:linear-gradient(135deg,#e74c3c,#c0392b);box-shadow:0 6px 20px rgba(231,76,60,0.4);animation:pulse 1s infinite;}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(231,76,60,0.5);}70%{box-shadow:0 0 0 16px rgba(231,76,60,0);}100%{box-shadow:0 0 0 0 rgba(231,76,60,0);}}
+    .voice-ring{position:absolute;width:88px;height:88px;border-radius:50%;border:2px solid rgba(74,144,217,0.25);animation:ring 2s infinite;}
+    @keyframes ring{0%{transform:scale(0.85);opacity:1;}100%{transform:scale(1.35);opacity:0;}}
+    .voice-btn.listening .voice-ring{border-color:rgba(231,76,60,0.3);}
+    .voice-hint{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:1px;text-transform:uppercase;}
+    .voice-text{font-size:14px;color:var(--sub);text-align:center;max-width:360px;}
+    .confirm-card{display:none;background:#e8f4ff;border:2px solid #4a90d9;border-radius:12px;padding:16px 20px;width:100%;flex-direction:column;gap:12px;}
+    body.dark .confirm-card{background:#0f1e2e;}
+    .confirm-card.show{display:flex;}
+    .confirm-card h4{font-size:15px;color:var(--text);}
+    .confirm-details{display:flex;gap:10px;flex-wrap:wrap;}
+    .confirm-details span{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--text);}
+    .confirm-details span b{color:#4a90d9;}
+    .pay-badge{padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;}
+    .pay-badge.online{background:#e8f4ff;color:#4a90d9;border:1px solid #4a90d9;}
+    .pay-badge.offline{background:#fff3e0;color:#f39c12;border:1px solid #f39c12;}
+    .confirm-actions{display:flex;gap:10px;}
+    .btn-confirm{background:#27ae60;color:#fff;border:none;padding:9px 22px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;}
+    .btn-cv{background:var(--cat-bg);color:var(--text);border:1px solid var(--border);padding:9px 22px;border-radius:8px;cursor:pointer;font-size:13px;}
+    .modal-cat-badge{display:flex;align-items:center;gap:10px;background:var(--cat-bg);border-radius:12px;padding:12px 16px;margin-bottom:18px;border:1px solid var(--border);}
+    .badge-icon{font-size:28px;}.badge-name{font-size:15px;font-weight:600;color:var(--text);}
+    .sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+    .sec-head-title{font-size:14px;font-weight:700;color:var(--text);}
+    .sec-head a{font-size:12px;color:#4a90d9;text-decoration:none;font-weight:600;}
+    .no-alert-msg{background:var(--card);border-radius:12px;padding:14px 18px;font-size:13px;color:var(--sub);border:1px solid var(--border);}
+    .welcome-msg{font-size:22px;font-weight:600;color:var(--text);margin-bottom:6px;}
+    .welcome-sub{font-size:14px;color:var(--sub);margin-bottom:22px;}
+  </style>
+</head>
+<body class="light">
+  <div class="sidebar">
+    <div class="profile">
+      <div class="avatar" id="avatar-letter">?</div>
+      <span id="sidebar-name"></span>
+    </div>
+    <nav>
+      <a href="home.html" class="active"><span class="icon">🏠</span> Home</a>
+      <a href="transactions.html"><span class="icon">🧾</span> Recent Transactions</a>
+      <a href="analysis.html"><span class="icon">📊</span> Analysis</a>
+      <a href="calendar.html"><span class="icon">📅</span> Calendar</a>
+      <a href="budget.html"><span class="icon">🔔</span> Add Budget</a>
+      <a href="profile.html"><span class="icon">👤</span> Edit Profile</a>
+      <a href="settings.html"><span class="icon">⚙️</span> Settings</a>
+    </nav>
+  </div>
+ 
+  <div class="main">
+    <div class="topbar">
+      <h2>Home</h2>
+      <div class="top-actions">
+        <button class="btn-theme" onclick="toggleTheme()" id="theme-btn">🌙 Dark Mode</button>
+        <button class="btn-change" onclick="logout()">Change Account</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="welcome-msg">Hello, <span id="welcome-name"></span>! 👋</div>
+      <div class="welcome-sub">Tap a category to add expense, or use voice 🎙️</div>
+ 
+      <!-- ✅ 3 CARDS ONLY: Total Income (from budget localStorage), Total Spent, Balance = Income - Spent -->
+      <div class="stats-row">
+        <div class="stat-card income">
+          <div class="stat-label">Total Income</div>
+          <div class="stat-value" id="stat-income">₹--</div>
+        </div>
+        <div class="stat-card spent">
+          <div class="stat-label">Total Spent</div>
+          <div class="stat-value" id="stat-spent">₹0</div>
+        </div>
+        <div class="stat-card balance">
+          <div class="stat-label">Balance</div>
+          <div class="stat-value" id="stat-balance">₹--</div>
+        </div>
+      </div>
+ 
+      <!-- BUDGET ALERTS -->
+      <div style="margin-bottom:24px;">
+        <div class="sec-head">
+          <div class="sec-head-title">🔔 Budget Alerts</div>
+          <a href="budget.html">Manage →</a>
+        </div>
+        <div id="alert-wrap">
+          <div class="no-alert-msg">💡 No budget set yet. <a href="budget.html" style="color:#4a90d9;font-weight:600;">Add Budget →</a></div>
+        </div>
+      </div>
+ 
+      <!-- CATEGORIES -->
+      <div class="balance-card">
+        <h3>Spend by Category</h3>
+        <div class="categories">
+          <div class="category-item" onclick="openModal('food','🍽️')"><div class="cat-icon" id="cat-food">🍽️</div><span>Food</span></div>
+          <div class="category-item" onclick="openModal('rent','🏠')"><div class="cat-icon" id="cat-rent">🏠</div><span>Rent</span></div>
+          <div class="category-item" onclick="openModal('shopping','🛍️')"><div class="cat-icon" id="cat-shopping">🛍️</div><span>Shopping</span></div>
+          <div class="category-item" onclick="openModal('travel','✈️')"><div class="cat-icon" id="cat-travel">✈️</div><span>Travel</span></div>
+          <div class="category-item" onclick="openModal('health','💊')"><div class="cat-icon" id="cat-health">💊</div><span>Health</span></div>
+          <div class="category-item" onclick="openModal('fun','🎮')"><div class="cat-icon" id="cat-fun">🎮</div><span>Fun</span></div>
+          <div class="category-item" onclick="openModal('other','📦')"><div class="cat-icon" id="cat-other">📦</div><span>Other</span></div>
+        </div>
+      </div>
+ 
+      <!-- VOICE -->
+      <div class="voice-section">
+        <button class="voice-btn" id="voice-btn" onclick="startVoice()">
+          <span class="voice-ring"></span>
+          🎙️
+        </button>
+        <div class="voice-hint">Voice Assistant</div>
+        <div class="voice-text" id="voice-text">Tap mic and say "spent 200 on lunch by cash"</div>
+        <div class="confirm-card" id="confirm-card">
+          <h4>📋 Detected Expense — confirm to save?</h4>
+          <div class="confirm-details">
+            <span>💰 Amount: <b id="c-amount"></b></span>
+            <span>🏷️ Category: <b id="c-category"></b></span>
+            <span>📝 Note: <b id="c-desc"></b></span>
+          </div>
+          <div class="confirm-actions">
+            <button class="btn-confirm" onclick="confirmExpense()">✅ Add Expense</button>
+            <button class="btn-cv" onclick="cancelExpense()">✗ Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- EXPENSE MODAL -->
+  <div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="modal-header"><div class="modal-title">Add Expense</div><button class="modal-close" onclick="closeModal()">×</button></div>
+      <div class="modal-cat-badge"><span class="badge-icon" id="modal-icon"></span><span class="badge-name" id="modal-cat-name"></span></div>
+      <div class="form-group"><label>Amount (₹)</label><input type="number" id="modal-amount" placeholder="Enter amount" min="1"></div>
+      <div class="form-group"><label>Description (optional)</label><input type="text" id="modal-desc" placeholder="e.g. lunch, groceries..."></div>
+      <div class="form-group"><label>Payment Type</label>
+        <div class="payment-toggle">
+          <button class="pay-btn online selected" id="pay-online" onclick="selectPayment('online')">💳 Online</button>
+          <button class="pay-btn offline" id="pay-offline" onclick="selectPayment('offline')">💵 Cash</button>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="submitExpense()">Add Expense</button>
+    </div>
+  </div>
+ 
+  <!-- INCOME MODAL -->
+  <div class="modal-overlay" id="income-overlay" onclick="if(event.target===this)closeIncomeModal()">
+    <div class="modal">
+      <div class="modal-header"><div class="modal-title">💰 Add Income</div><button class="modal-close" onclick="closeIncomeModal()">×</button></div>
+      <div class="form-group"><label>Amount (₹)</label><input type="number" id="income-amount" placeholder="Enter income amount" min="1"></div>
+      <div class="form-group"><label>Source</label><input type="text" id="income-desc" placeholder="e.g. Salary, Freelance..."></div>
+      <div class="form-group"><label>Payment Type</label>
+        <div class="payment-toggle">
+          <button class="pay-btn online selected" id="inc-online" onclick="selInc('online')">💳 Online</button>
+          <button class="pay-btn offline" id="inc-offline" onclick="selInc('offline')">💵 Cash</button>
+        </div>
+      </div>
+      <button class="btn-success" onclick="submitIncome()">Add Income</button>
+    </div>
+  </div>
+ 
+  <div class="toast" id="toast"></div>
+ 
+  <script>
+    const userId = localStorage.getItem('userId');
+    const uname  = localStorage.getItem('username');
+    if (!userId || !uname) { window.location.href = 'login.html'; }
+    document.getElementById('welcome-name').textContent  = uname;
+    document.getElementById('sidebar-name').textContent  = uname;
+    document.getElementById('avatar-letter').textContent = uname.charAt(0).toUpperCase();
+ 
+    applyTheme(localStorage.getItem('theme') || 'light');
+    function applyTheme(t) { document.body.className = t; document.getElementById('theme-btn').textContent = t === 'light' ? '🌙 Dark Mode' : '☀️ Light Mode'; localStorage.setItem('theme', t); }
+    function toggleTheme() { applyTheme(document.body.className === 'light' ? 'dark' : 'light'); }
+    function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+    function fmt(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+    function showToast(msg, err=false) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' error' : ''); setTimeout(() => t.className = 'toast', 3000); }
+ 
+    // ────────────────────────────────────────────────────────
+    // ✅ STATS
+    // Total Income  = budget.income (set in budget.html localStorage)
+    // Total Spent   = sum of expenses from server
+    // Balance       = Total Income - Total Spent
+    // ────────────────────────────────────────────────────────
+    async function loadStats() {
+      const bKey = 'budget_' + userId;
+      const b    = JSON.parse(localStorage.getItem(bKey) || '{}');
+      const budgetIncome = b.income || 0;
+ 
+      let totalSpent = 0;
+      try {
+        const res  = await fetch('http://localhost:5000/balance/' + userId);
+        const d    = await res.json();
+        totalSpent = d.totalSpent || 0;
+      } catch {}
+ 
+      // ✅ Total Income from budget localStorage
+      document.getElementById('stat-income').textContent  = budgetIncome ? fmt(budgetIncome) : '₹--';
+      // ✅ Total Spent from server
+      document.getElementById('stat-spent').textContent   = fmt(totalSpent);
+      // ✅ Balance = Income - Spent  (e.g. 5000 - 100 = 4900)
+      if (budgetIncome) {
+        const balance = budgetIncome - totalSpent;
+        document.getElementById('stat-balance').textContent = fmt(balance);
+      } else {
+        document.getElementById('stat-balance').textContent = '₹--';
+      }
+    }
+ 
+    // ────────────────────────────────────────────────────────
+    // BUDGET ALERTS
+    // ────────────────────────────────────────────────────────
+    async function loadBudgetAlerts() {
+      const b    = JSON.parse(localStorage.getItem('budget_' + userId) || '{}');
+      const wrap = document.getElementById('alert-wrap');
+      if (!b.monthly && !b.weekly && !b.daily) {
+        wrap.innerHTML = '<div class="no-alert-msg">💡 No budget set yet. <a href="budget.html" style="color:#4a90d9;font-weight:600;">Add Budget →</a></div>';
+        return;
+      }
+      let totalSpent = 0, weekSpent = 0, todaySpent = 0;
+      try {
+        const data = await (await fetch('http://localhost:5000/expenses/' + userId)).json();
+        const now = new Date();
+        const sm  = new Date(now.getFullYear(), now.getMonth(), 1);
+        const sw  = new Date(now); sw.setDate(now.getDate() - now.getDay());
+        const sd  = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        data.forEach(e => {
+          if (e.type === 'income') return;
+          const d = new Date(e.date);
+          if (d >= sm) totalSpent += e.amount;
+          if (d >= sw) weekSpent  += e.amount;
+          if (d >= sd) todaySpent += e.amount;
+        });
+      } catch {}
+      const st = p => p >= 100 ? 'danger' : p >= 80 ? 'warn' : 'safe';
+      const bLabel = (s, p) => s === 'danger' ? '🚨 Over!' : s === 'warn' ? '⚠️ ' + p.toFixed(0) + '%' : '✅ ' + p.toFixed(0) + '%';
+      const rows = [];
+      if (b.monthly) { const p = Math.min((totalSpent / b.monthly) * 100, 100), s = st(p); rows.push({ icon:'📅', name:'Monthly Budget', sub: fmt(totalSpent) + ' of ' + fmt(b.monthly) + ' spent', p, s }); }
+      if (b.weekly)  { const p = Math.min((weekSpent  / b.weekly)  * 100, 100), s = st(p); rows.push({ icon:'📆', name:'Weekly Budget',  sub: fmt(weekSpent)  + ' of ' + fmt(b.weekly)  + ' spent', p, s }); }
+      if (b.daily)   { const p = Math.min((todaySpent / b.daily)   * 100, 100), s = st(p); rows.push({ icon:'🗓️', name:"Today's Budget", sub: fmt(todaySpent) + ' of ' + fmt(b.daily)   + ' spent', p, s }); }
+      wrap.innerHTML = rows.map(r =>
+        '<div class="alert-row ' + r.s + '">' +
+          '<div style="flex:1">' +
+            '<div class="a-name">' + r.icon + ' ' + r.name + '</div>' +
+            '<div class="a-sub">' + r.sub + '</div>' +
+            '<div class="prog-mini"><div class="prog-fill ' + r.s + '" style="width:' + r.p + '%"></div></div>' +
+          '</div>' +
+          '<div class="a-pct ' + r.s + '">' + bLabel(r.s, r.p) + '</div>' +
+        '</div>'
+      ).join('');
+    }
+ 
+    // ────────────────────────────────────────────────────────
+    // EXPENSE MODAL
+    // ────────────────────────────────────────────────────────
+    let mCat = '', mPay = 'online';
+    function openModal(cat, icon) {
+      mCat = cat; mPay = 'online';
+      document.getElementById('modal-icon').textContent     = icon;
+      document.getElementById('modal-cat-name').textContent = cat.charAt(0).toUpperCase() + cat.slice(1);
+      document.getElementById('modal-amount').value = '';
+      document.getElementById('modal-desc').value   = '';
+      selectPayment('online');
+      document.getElementById('modal-overlay').classList.add('open');
+      setTimeout(() => document.getElementById('modal-amount').focus(), 150);
+    }
+    function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+    function selectPayment(t) {
+      mPay = t;
+      document.getElementById('pay-online').className  = 'pay-btn online'  + (t === 'online'  ? ' selected' : '');
+      document.getElementById('pay-offline').className = 'pay-btn offline' + (t === 'offline' ? ' selected' : '');
+    }
+    async function submitExpense() {
+      const amount = parseFloat(document.getElementById('modal-amount').value);
+      const desc   = document.getElementById('modal-desc').value.trim() || mCat;
+      if (!amount || amount <= 0) { showToast('Enter a valid amount!', true); return; }
+      try {
+        const r = await (await fetch('http://localhost:5000/add-expense', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId, amount, category: mCat, description: desc, paymentType: mPay })
+        })).json();
+        if (r.success) { showToast('✅ ' + fmt(amount) + ' added to ' + mCat + '!'); closeModal(); loadStats(); loadBudgetAlerts(); }
+        else showToast('Failed to add expense!', true);
+      } catch { showToast('Server not available!', true); }
+    }
+ 
+    // ────────────────────────────────────────────────────────
+    // INCOME MODAL
+    // ────────────────────────────────────────────────────────
+    let iPay = 'online';
+    function openIncomeModal() {
+      document.getElementById('income-amount').value = '';
+      document.getElementById('income-desc').value   = '';
+      selInc('online');
+      document.getElementById('income-overlay').classList.add('open');
+      setTimeout(() => document.getElementById('income-amount').focus(), 150);
+    }
+    function closeIncomeModal() { document.getElementById('income-overlay').classList.remove('open'); }
+    function selInc(t) {
+      iPay = t;
+      document.getElementById('inc-online').className  = 'pay-btn online'  + (t === 'online'  ? ' selected' : '');
+      document.getElementById('inc-offline').className = 'pay-btn offline' + (t === 'offline' ? ' selected' : '');
+    }
+    async function submitIncome() {
+      const amount = parseFloat(document.getElementById('income-amount').value);
+      const desc   = document.getElementById('income-desc').value.trim() || 'Income';
+      if (!amount || amount <= 0) { showToast('Enter a valid amount!', true); return; }
+      try {
+        const r = await (await fetch('http://localhost:5000/add-income', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId, amount, description: desc, paymentType: iPay })
+        })).json();
+        if (r.success) { showToast('✅ ' + fmt(amount) + ' income added!'); closeIncomeModal(); loadStats(); }
+        else showToast('Failed!', true);
+      } catch { showToast('Server not available!', true); }
+    }
+ 
+    // ────────────────────────────────────────────────────────
+    // ✅ VOICE — fixed NLP parsing, better keyword detection
+    // ────────────────────────────────────────────────────────
+    let parsedExp = null;
+ 
+    function parseLocally(text) {
+      const t = text.toLowerCase();
+      // Amount — find number
+      const numMatch = t.match(/\d+(\.\d+)?/);
+      const amount   = numMatch ? parseFloat(numMatch[0]) : 0;
+      // Category
+      let category = 'other';
+      if (/food|lunch|dinner|breakfast|eat|swiggy|zomato|hotel|restaurant|biryani|pizza|snack|coffee|tea/.test(t)) category = 'food';
+      else if (/rent|house|flat|room/.test(t)) category = 'rent';
+      else if (/shop|bought|purchase|amazon|flipkart|cloth|dress|shirt|pant|mobile|phone/.test(t)) category = 'shopping';
+      else if (/travel|bus|auto|cab|uber|ola|train|flight|petrol|fuel|bike|car/.test(t)) category = 'travel';
+      else if (/medicine|tablet|doctor|hospital|clinic|health|pharmacy/.test(t)) category = 'health';
+      else if (/movie|game|fun|party|netflix|cinema|concert|play/.test(t)) category = 'fun';
+      // Payment
+      const paymentType = /cash|offline|hand|note/.test(t) ? 'offline' : 'online';
+      // Description — clean text
+      const description = text.length > 40 ? text.substring(0, 40) : text;
+      return { amount, category, description, paymentType };
+    }
+ 
+    function highlightCat(cat) {
+      document.querySelectorAll('.category-item').forEach(el => el.classList.remove('active-cat'));
+      const el = document.getElementById('cat-' + cat);
+      if (el) el.closest('.category-item').classList.add('active-cat');
+    }
+ 
+    function showConfirm(data) {
+      parsedExp = data;
+      document.getElementById('c-amount').textContent   = fmt(data.amount);
+      document.getElementById('c-category').textContent = data.category;
+      document.getElementById('c-desc').textContent     = data.description;
+      document.getElementById('confirm-card').classList.add('show');
+      highlightCat(data.category);
+    }
+ 
+    function startVoice() {
+      const vt  = document.getElementById('voice-text');
+      const btn = document.getElementById('voice-btn');
+      if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+        vt.textContent = 'Speech not supported in this browser. Try Chrome.';
+        return;
+      }
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const rec = new SpeechRec();
+      rec.lang         = 'en-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+ 
+      btn.classList.add('listening');
+      vt.textContent = '🎙️ Listening... speak now';
+      rec.start();
+ 
+      rec.onresult = async (event) => {
+        const said = event.results[0][0].transcript;
+        vt.textContent = 'You said: "' + said + '"';
+        btn.classList.remove('listening');
+ 
+        // ✅ Try server NLP first, fallback to local parse
+        try {
+          const res = await fetch('http://localhost:5000/parse-expense', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: said })
+          });
+          const result = await res.json();
+          if (result.success && result.data && result.data.amount > 0) {
+            showConfirm(result.data);
+          } else {
+            // Server returned but amount is 0 — fallback to local
+            const local = parseLocally(said);
+            if (local.amount > 0) {
+              showConfirm(local);
+            } else {
+              vt.textContent = 'Could not detect amount. Try: "spent 200 on lunch"';
+            }
+          }
+        } catch {
+          // Server down — use local NLP
+          const local = parseLocally(said);
+          if (local.amount > 0) {
+            showConfirm(local);
+          } else {
+            vt.textContent = 'Could not detect. Try: "spent 200 on food by cash"';
+          }
+        }
+      };
+ 
+      rec.onerror = (e) => {
+        btn.classList.remove('listening');
+        if (e.error === 'no-speech') vt.textContent = 'No speech detected. Tap and try again.';
+        else if (e.error === 'not-allowed') vt.textContent = 'Microphone permission denied.';
+        else vt.textContent = 'Error: ' + e.error + '. Try again.';
+      };
+ 
+      rec.onend = () => { btn.classList.remove('listening'); };
+    }
+ 
+    async function confirmExpense() {
+      if (!parsedExp) return;
+      try {
+        const r = await (await fetch('http://localhost:5000/add-expense', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId, ...parsedExp })
+        })).json();
+        if (r.success) { showToast('✅ ' + fmt(parsedExp.amount) + ' added!'); cancelExpense(); loadStats(); loadBudgetAlerts(); }
+        else showToast('Failed!', true);
+      } catch { showToast('Server not available!', true); }
+    }
+ 
+    function cancelExpense() {
+      parsedExp = null;
+      document.getElementById('confirm-card').classList.remove('show');
+      document.getElementById('voice-text').textContent = 'Tap mic and say "spent 200 on lunch by cash"';
+      document.querySelectorAll('.category-item').forEach(el => el.classList.remove('active-cat'));
+    }
+ 
+    // ✅ When budget.html saves income in same browser, refresh stats instantly
+    window.addEventListener('storage', e => {
+      if (e.key === 'budget_' + userId) { loadStats(); loadBudgetAlerts(); }
+    });
+ 
+    loadStats();
+    loadBudgetAlerts();
+  </script>
+</body>
+</html>

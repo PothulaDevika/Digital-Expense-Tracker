@@ -1,0 +1,77 @@
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background: linear-gradient(135deg, #6a11cb, #2575fc);
+  font-family: sans-serif;
+}
+ 
+.container {
+  background: #000;
+  padding: 30px;
+  border-radius: 15px;
+  color: #fff;
+  width: 300px;
+  text-align: center;
+}
+ 
+input {
+  width: 90%;
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 10px;
+  border: none;
+}
+ 
+button {
+  width: 95%;
+  padding: 10px;
+  background: #ff416c;
+  border: none;
+  color: #fff;
+  border-radius: 10px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+ 
+/* OTP */
+.otp-boxes {
+  display: flex;
+  justify-content: space-between;
+}
+ 
+.otp-boxes input {
+  width: 35px;
+  height: 40px;
+  text-align: center;
+}
+ 
+/* login options */
+.options {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 12px;
+}
+ 
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+ 
+.forgot {
+  color: yellow;
+  text-decoration: none;
+}
+ 
+/* ─── HOME PAGE ───
+   home.html uses its own inline styles.
+   The override below resets body so the
+   auth centering doesn't break the dashboard. */
+body.home-page {
+  display: block;
+  height: auto;
+  background: #f5f5f5;
+}

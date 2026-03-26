@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Transactions</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body.light{--bg:#f0f2f5;--sidebar:#1a1a2e;--sidebar-text:#fff;--sidebar-muted:#aaa;--sidebar-hover:#2e2e4e;--card:#fff;--text:#1a1a2e;--sub:#888;--border:#e0e0e0;--cat-bg:#f5f5f5;--topbar:#fff;--input-bg:#f5f5f5;--overlay:rgba(0,0,0,0.45);--row:#f8f9fb;--row-border:#ececec;}
+    body.dark{--bg:#0f0f1a;--sidebar:#0a0a14;--sidebar-text:#fff;--sidebar-muted:#555;--sidebar-hover:#1a1a2e;--card:#1a1a2e;--text:#f0f0f0;--sub:#666;--border:#2e2e4e;--cat-bg:#0f0f1a;--topbar:#1a1a2e;--input-bg:#0f0f1a;--overlay:rgba(0,0,0,0.7);--row:#161625;--row-border:#2a2a3e;}
+    body{font-family:'Segoe UI',sans-serif;background:var(--bg);display:flex;height:100vh;overflow:hidden;transition:background 0.3s;}
+    .sidebar{width:220px;background:var(--sidebar);color:var(--sidebar-text);display:flex;flex-direction:column;padding:20px 0;flex-shrink:0;}
+    .profile{display:flex;align-items:center;gap:10px;padding:10px 20px 24px;border-bottom:1px solid var(--border);}
+    .avatar{width:38px;height:38px;background:#4a90d9;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px;color:#fff;flex-shrink:0;}
+    .profile span{font-size:14px;font-weight:600;color:var(--sidebar-text);}
+    .sidebar nav{flex:1;padding-top:10px;}
+    .sidebar nav a{display:flex;align-items:center;gap:12px;padding:12px 20px;color:var(--sidebar-muted);text-decoration:none;font-size:14px;transition:background 0.2s,color 0.2s;}
+    .sidebar nav a:hover,.sidebar nav a.active{background:var(--sidebar-hover);color:var(--sidebar-text);}
+    .sidebar nav a .icon{font-size:18px;}
+    .main{flex:1;display:flex;flex-direction:column;overflow-y:auto;}
+    .topbar{background:var(--topbar);padding:14px 28px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;transition:background 0.3s;}
+    .topbar h2{font-size:18px;color:var(--text);}
+    .top-actions{display:flex;gap:12px;}
+    .top-actions button{padding:7px 16px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;}
+    .btn-theme{background:#4a90d9;color:#fff;}
+    .btn-change{background:var(--cat-bg);color:var(--text);border:1px solid var(--border)!important;}
+    .content{padding:28px;flex:1;}
+    .tx-box{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.07);}
+    .tx-box-title{padding:16px 24px;font-size:15px;font-weight:600;color:var(--text);border-bottom:1px solid var(--border);}
+    .tx-row{display:flex;align-items:center;padding:16px 24px;border-bottom:1px solid var(--row-border);background:var(--row);transition:background 0.15s;animation:rowIn 0.25s ease both;}
+    .tx-row:last-child{border-bottom:none;}
+    .tx-row:hover{background:var(--card);}
+    @keyframes rowIn{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+    .tx-cat{font-size:15px;font-weight:700;color:var(--text);width:180px;flex-shrink:0;}
+    .tx-amt{font-size:15px;font-weight:700;color:#27ae60;width:130px;flex-shrink:0;}
+    .tx-date{font-size:14px;color:var(--sub);flex:1;}
+    .tx-edit-btn{padding:7px 18px;background:transparent;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-weight:500;color:var(--text);cursor:pointer;transition:all 0.15s;margin-right:12px;font-family:'Segoe UI',sans-serif;}
+    .tx-edit-btn:hover{border-color:#4a90d9;color:#4a90d9;background:#e8f4ff;}
+    .tx-del-btn{padding:7px 18px;background:#e74c3c;border:none;border-radius:7px;font-size:13px;font-weight:600;color:#fff;cursor:pointer;font-family:'Segoe UI',sans-serif;transition:background 0.15s;}
+    .tx-del-btn:hover{background:#c0392b;}
+    .empty-state{text-align:center;padding:50px 20px;color:var(--sub);font-size:14px;}
+    .modal-overlay{display:none;position:fixed;inset:0;background:var(--overlay);z-index:100;align-items:center;justify-content:center;}
+    .modal-overlay.open{display:flex;}
+    .modal{background:var(--card);border-radius:20px;padding:28px;width:360px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,0.3);animation:slideUp 0.25s ease;}
+    @keyframes slideUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+    .modal-title{font-size:17px;font-weight:700;color:var(--text);}
+    .modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--sub);}
+    .form-group{margin-bottom:14px;}
+    .form-group label{font-size:12px;color:var(--sub);font-weight:600;margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:0.4px;}
+    .form-group input,.form-group select{width:100%;padding:10px 14px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:10px;font-size:14px;color:var(--text);font-family:'Segoe UI',sans-serif;outline:none;transition:border-color 0.2s;}
+    .form-group input:focus,.form-group select:focus{border-color:#4a90d9;}
+    .btn-submit{width:100%;padding:12px;background:#4a90d9;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;margin-top:6px;font-family:'Segoe UI',sans-serif;transition:background 0.2s;}
+    .btn-submit:hover{background:#357abd;}
+    .toast{position:fixed;bottom:30px;right:30px;background:#27ae60;color:#fff;padding:12px 24px;border-radius:10px;font-size:14px;font-weight:500;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.2);z-index:999;}
+    .toast.error{background:#e74c3c;}
+    .toast.show{display:block;animation:fadeIn 0.3s;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+  </style>
+</head>
+<body class="light">
+  <!-- ✅ FIXED SIDEBAR -->
+  <div class="sidebar">
+    <div class="profile">
+      <div class="avatar" id="avatar-letter"></div>
+      <span id="sidebar-name"></span>
+    </div>
+    <nav>
+      <a href="home.html"><span class="icon">🏠</span> Home</a>
+      <a href="transactions.html" class="active"><span class="icon">🧾</span> Recent Transactions</a>
+      <a href="analysis.html"><span class="icon">📊</span> Analysis</a>
+      <a href="calendar.html"><span class="icon">📅</span> Calendar</a>
+      <a href="budget.html"><span class="icon">🔔</span> Add Budget</a>
+      <a href="profile.html"><span class="icon">👤</span> Edit Profile</a>
+      <a href="settings.html"><span class="icon">⚙️</span> Settings</a>
+    </nav>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <h2>🧾 Transactions</h2>
+      <div class="top-actions">
+        <button class="btn-theme" onclick="toggleTheme()" id="theme-btn">🌙 Dark Mode</button>
+        <button class="btn-change" onclick="logout()">Change Account</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="tx-box">
+        <div class="tx-box-title">Transactions</div>
+        <div id="tx-list"><div class="empty-state">Loading...</div></div>
+      </div>
+    </div>
+  </div>
+  <!-- EDIT MODAL -->
+  <div class="modal-overlay" id="edit-overlay" onclick="closeEditOutside(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">✏️ Edit Transaction</div>
+        <button class="modal-close" onclick="closeEditModal()">×</button>
+      </div>
+      <div class="form-group">
+        <label>Amount (₹)</label>
+        <input type="number" id="edit-amount" placeholder="Enter amount" min="1">
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="edit-cat">
+          <option value="food">Food</option>
+          <option value="rent">Rent</option>
+          <option value="shopping">Shopping</option>
+          <option value="travel">Travel</option>
+          <option value="health">Health</option>
+          <option value="fun">Fun</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <button class="btn-submit" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script>
+    const userId = localStorage.getItem('userId');
+    const name   = localStorage.getItem('username');
+    if (!userId || !name) { window.location.href = 'login.html'; }
+    document.getElementById('sidebar-name').textContent  = name;
+    document.getElementById('avatar-letter').textContent = name.charAt(0).toUpperCase();
+    applyTheme(localStorage.getItem('theme') || 'light');
+    function applyTheme(t){ document.body.className=t; document.getElementById('theme-btn').textContent=t==='light'?'🌙 Dark Mode':'☀️ Light Mode'; localStorage.setItem('theme',t); }
+    function toggleTheme(){ applyTheme(document.body.className==='light'?'dark':'light'); }
+    function logout(){ localStorage.clear(); window.location.href='login.html'; }
+    let transactions=[]; let editingId=null;
+    function showToast(msg,isError=false){ const t=document.getElementById('toast'); t.textContent=msg; t.className='toast show'+(isError?' error':''); setTimeout(()=>t.className='toast',3000); }
+    function formatDate(d){ return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}); }
+    async function loadTransactions(){
+      try{ const res=await fetch(`http://localhost:5000/expenses/${userId}`); transactions=await res.json(); }
+      catch{ transactions=[]; }
+      render();
+    }
+    function render(){
+      const list=document.getElementById('tx-list');
+      if(!transactions.length){ list.innerHTML=`<div class="empty-state">No transactions yet.</div>`; return; }
+      list.innerHTML=transactions.map((t,i)=>`
+        <div class="tx-row" style="animation-delay:${i*0.04}s">
+          <div class="tx-cat">${capitalize(t.category)}</div>
+          <div class="tx-amt">₹${Number(t.amount).toLocaleString('en-IN')}</div>
+          <div class="tx-date">${formatDate(t.date)}</div>
+          <button class="tx-edit-btn" onclick="openEdit('${t._id}')">Edit</button>
+          <button class="tx-del-btn" onclick="deleteTx('${t._id}')">Delete</button>
+        </div>`).join('');
+    }
+    function capitalize(s){ return s?s.charAt(0).toUpperCase()+s.slice(1):''; }
+    function openEdit(id){ const tx=transactions.find(t=>t._id===id); if(!tx)return; editingId=id; document.getElementById('edit-amount').value=tx.amount; document.getElementById('edit-cat').value=tx.category; document.getElementById('edit-overlay').classList.add('open'); setTimeout(()=>document.getElementById('edit-amount').focus(),150); }
+    function closeEditModal(){ document.getElementById('edit-overlay').classList.remove('open'); editingId=null; }
+    function closeEditOutside(e){ if(e.target===document.getElementById('edit-overlay'))closeEditModal(); }
+    async function saveEdit(){
+      const amount=parseFloat(document.getElementById('edit-amount').value);
+      const category=document.getElementById('edit-cat').value;
+      if(!amount||amount<=0){ showToast('Enter a valid amount!',true); return; }
+      try{ const res=await fetch(`http://localhost:5000/expense/${editingId}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount,category})}); const r=await res.json(); if(r.success){showToast('✅ Updated!');closeEditModal();loadTransactions();return;} }catch{}
+      showToast('Failed',true);
+    }
+    async function deleteTx(id){
+      if(!confirm('Delete this transaction?'))return;
+      try{ const res=await fetch(`http://localhost:5000/expense/${id}`,{method:'DELETE'}); const r=await res.json(); if(r.success){showToast('🗑️ Deleted!');loadTransactions();return;} }catch{}
+      showToast('Failed',true);
+    }
+    loadTransactions();
+  </script>
+</body>
+</html>
+ 

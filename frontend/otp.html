@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Verify OTP</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .otp-boxes { display:flex; justify-content:center; gap:6px; margin:10px 0; }
+    .otp-boxes input {
+      width: 35px; height: 35px; font-size:18px; text-align:center; border:1px solid #ccc; border-radius:4px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Verify OTP</h1>
+  <p id="otp-text"></p>
+  <div class="otp-boxes">
+    <input maxlength="1" class="otp">
+    <input maxlength="1" class="otp">
+    <input maxlength="1" class="otp">
+    <input maxlength="1" class="otp">
+    <input maxlength="1" class="otp">
+    <input maxlength="1" class="otp">
+  </div>
+  <button onclick="verifyOtp()">Verify OTP</button>
+  <p id="msg"></p>
+</div>
+
+<script>
+const email = localStorage.getItem("email");
+document.getElementById("otp-text").innerText = "OTP sent to: " + email;
+
+const inputs = document.querySelectorAll(".otp");
+inputs.forEach((input,index)=>{
+  input.addEventListener("input", ()=>{ if(input.value && index<inputs.length-1) inputs[index+1].focus(); });
+  input.addEventListener("keydown", e=>{ if(e.key==="Backspace" && !input.value && index>0) inputs[index-1].focus(); });
+});
+
+async function verifyOtp(){
+  let otp=""; inputs.forEach(i=>otp+=i.value);
+  const res = await fetch("http://localhost:5000/verify-otp",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({email, otp})
+  });
+
+  const text = await res.text();
+  const msg = document.getElementById("msg");
+  msg.innerText = text;
+  msg.style.color = text.includes("successfully") ? "green" : "red";
+
+  if(text.includes("successfully")) setTimeout(()=>window.location="login.html",1500);
+}
+</script>
+</body>
+</html>

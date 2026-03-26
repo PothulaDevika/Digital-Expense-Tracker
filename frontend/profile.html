@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Edit Profile</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .profile-hero{display:flex;flex-direction:column;align-items:center;padding:32px 0 24px;}
+    .big-avatar{width:90px;height:90px;background:linear-gradient(135deg,#4a90d9,#357abd);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;color:#fff;box-shadow:0 4px 20px rgba(74,144,217,0.4);margin-bottom:10px;}
+    .avatar-fullname{font-size:18px;font-weight:700;color:var(--text);margin-bottom:4px;}
+    .avatar-hint{font-size:12px;color:var(--sub);}
+  </style>
+</head>
+<body class="light">
+  <div class="sidebar">
+    <div class="profile">
+      <div class="avatar" id="avatar-letter">?</div>
+      <span id="sidebar-name"></span>
+    </div>
+    <nav>
+      <a href="home.html"><span class="icon">&#127968;</span> Home</a>
+      <a href="transactions.html"><span class="icon">&#129534;</span> Recent Transactions</a>
+      <a href="analysis.html"><span class="icon">&#128202;</span> Analysis</a>
+      <a href="calendar.html"><span class="icon">&#128197;</span> Calendar</a>
+      <a href="budget.html"><span class="icon">&#128276;</span> Add Budget</a>
+      <a href="profile.html" class="active"><span class="icon">&#128100;</span> Edit Profile</a>
+      <a href="settings.html"><span class="icon">&#9881;</span> Settings</a>
+    </nav>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <h2>Edit Profile</h2>
+      <div class="top-actions">
+        <button class="btn-theme" onclick="toggleTheme()" id="theme-btn">Dark Mode</button>
+        <button class="btn-change" onclick="logout()">Change Account</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="profile-hero">
+        <div class="big-avatar" id="big-avatar">?</div>
+        <div class="avatar-fullname" id="avatar-fullname"></div>
+        <div class="avatar-hint">Initial updates live as you type your name</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Update Your Details</div>
+        <div class="card-sub">Changes reflect across the entire app</div>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="p-name" placeholder="e.g. Pothula Devika" oninput="liveInitial(this.value)">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="p-email" placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" id="p-phone" placeholder="e.g. 9876543210">
+        </div>
+        <button class="btn-primary" onclick="saveProfile()">Save Profile</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script>
+    const userId=localStorage.getItem('userId'),uname=localStorage.getItem('username');
+    if(!userId||!uname){window.location.href='login.html';}
+    function setAll(n){const i=n?n.charAt(0).toUpperCase():'?';document.getElementById('avatar-letter').textContent=i;document.getElementById('sidebar-name').textContent=n;document.getElementById('big-avatar').textContent=i;document.getElementById('avatar-fullname').textContent=n;}
+    setAll(uname);
+    function liveInitial(v){if(v.trim()){document.getElementById('big-avatar').textContent=v.trim().charAt(0).toUpperCase();document.getElementById('avatar-fullname').textContent=v.trim();}}
+    applyTheme(localStorage.getItem('theme')||'light');
+    function applyTheme(t){document.body.className=t;document.getElementById('theme-btn').textContent=t==='light'?'Dark Mode':'Light Mode';localStorage.setItem('theme',t);}
+    function toggleTheme(){applyTheme(document.body.className==='light'?'dark':'light');}
+    function logout(){localStorage.clear();window.location.href='login.html';}
+    function showToast(msg,err=false){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(err?' error':'');setTimeout(()=>t.className='toast',3000);}
+    async function loadProfile(){try{const r=await(await fetch('http://localhost:5000/profile/'+userId)).json();if(r.name){document.getElementById('p-name').value=r.name;setAll(r.name);}if(r.email)document.getElementById('p-email').value=r.email;if(r.phone)document.getElementById('p-phone').value=r.phone;}catch{}}
+    async function saveProfile(){
+      const name=document.getElementById('p-name').value.trim(),email=document.getElementById('p-email').value.trim(),phone=document.getElementById('p-phone').value.trim();
+      if(!name){showToast('Name cannot be empty!',true);return;}
+      try{const r=await(await fetch('http://localhost:5000/profile/'+userId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,phone})})).json();
+        if(r.success){localStorage.setItem('username',name);setAll(name);showToast('Profile saved!');}else showToast('Failed!',true);}
+      catch{showToast('Server not available',true);}
+    }
+    loadProfile();
+  </script>
+</body>
+</html>

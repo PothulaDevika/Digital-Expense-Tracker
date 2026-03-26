@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Analysis</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body.light{--bg:#f0f2f5;--sidebar:#1a1a2e;--sidebar-text:#fff;--sidebar-muted:#aaa;--sidebar-hover:#2e2e4e;--card:#fff;--text:#1a1a2e;--sub:#888;--border:#e0e0e0;--cat-bg:#f5f5f5;--topbar:#fff;}
+    body.dark{--bg:#0f0f1a;--sidebar:#0a0a14;--sidebar-text:#fff;--sidebar-muted:#555;--sidebar-hover:#1a1a2e;--card:#1a1a2e;--text:#f0f0f0;--sub:#666;--border:#2e2e4e;--cat-bg:#0f0f1a;--topbar:#1a1a2e;}
+    body{font-family:'Segoe UI',sans-serif;background:var(--bg);display:flex;height:100vh;overflow:hidden;}
+    .sidebar{width:220px;background:var(--sidebar);display:flex;flex-direction:column;padding:20px 0;flex-shrink:0;}
+    .profile{display:flex;align-items:center;gap:10px;padding:10px 20px 24px;border-bottom:1px solid var(--border);}
+    .avatar{width:38px;height:38px;background:#4a90d9;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px;color:#fff;flex-shrink:0;}
+    .profile span{font-size:14px;font-weight:600;color:var(--sidebar-text);}
+    .sidebar nav{flex:1;padding-top:10px;}
+    .sidebar nav a{display:flex;align-items:center;gap:12px;padding:12px 20px;color:var(--sidebar-muted);text-decoration:none;font-size:14px;transition:background 0.2s,color 0.2s;}
+    .sidebar nav a:hover,.sidebar nav a.active{background:var(--sidebar-hover);color:var(--sidebar-text);}
+    .sidebar nav a .icon{font-size:18px;}
+    .main{flex:1;display:flex;flex-direction:column;overflow-y:auto;}
+    .topbar{background:var(--topbar);padding:14px 28px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;}
+    .topbar h2{font-size:18px;color:var(--text);}
+    .top-actions{display:flex;gap:12px;}
+    .top-actions button{padding:7px 16px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;}
+    .btn-theme{background:#4a90d9;color:#fff;}
+    .btn-change{background:var(--cat-bg);color:var(--text);border:1px solid var(--border)!important;}
+    .content{padding:28px;flex:1;}
+    .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;}
+    @media(max-width:700px){.charts-grid{grid-template-columns:1fr;}}
+    .chart-card{background:var(--card);border-radius:14px;padding:22px;box-shadow:0 2px 8px rgba(0,0,0,0.07);}
+    .chart-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:16px;}
+    .chart-wrap{position:relative;height:220px;}
+    .no-data{text-align:center;padding:40px;color:var(--sub);font-size:14px;}
+  </style>
+</head>
+<body class="light">
+  <!-- ✅ FIXED SIDEBAR — no Add Account, no Add Income -->
+  <div class="sidebar">
+    <div class="profile">
+      <div class="avatar" id="avatar-letter"></div>
+      <span id="sidebar-name"></span>
+    </div>
+    <nav>
+      <a href="home.html"><span class="icon">🏠</span> Home</a>
+      <a href="transactions.html"><span class="icon">🧾</span> Recent Transactions</a>
+      <a href="analysis.html" class="active"><span class="icon">📊</span> Analysis</a>
+      <a href="calendar.html"><span class="icon">📅</span> Calendar</a>
+      <a href="budget.html"><span class="icon">🔔</span> Add Budget</a>
+      <a href="profile.html"><span class="icon">👤</span> Edit Profile</a>
+      <a href="settings.html"><span class="icon">⚙️</span> Settings</a>
+    </nav>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <h2>📊 Analysis</h2>
+      <div class="top-actions">
+        <button class="btn-theme" onclick="toggleTheme()" id="theme-btn">🌙 Dark Mode</button>
+        <button class="btn-change" onclick="logout()">Change Account</button>
+      </div>
+    </div>
+    <div class="content">
+      <div id="no-data" class="no-data" style="display:none">No expense data yet. Start adding expenses!</div>
+      <div class="charts-grid" id="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">🏷️ Spending by Category</div>
+          <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📅 Monthly Spending</div>
+          <div class="chart-wrap"><canvas id="monthChart"></canvas></div>
+        </div>
+        <div class="chart-card" style="grid-column:1/-1">
+          <div class="chart-title">📈 Daily Spending Trend</div>
+          <div class="chart-wrap" style="height:200px"><canvas id="dayChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const userId=localStorage.getItem('userId'), name=localStorage.getItem('username');
+    if(!userId||!name){ window.location.href='login.html'; }
+    document.getElementById('sidebar-name').textContent=name;
+    document.getElementById('avatar-letter').textContent=name.charAt(0).toUpperCase();
+    applyTheme(localStorage.getItem('theme')||'light');
+    function applyTheme(t){ document.body.className=t; document.getElementById('theme-btn').textContent=t==='light'?'🌙 Dark Mode':'☀️ Light Mode'; localStorage.setItem('theme',t); }
+    function toggleTheme(){ applyTheme(document.body.className==='light'?'dark':'light'); }
+    function logout(){ localStorage.clear(); window.location.href='login.html'; }
+ 
+    const COLORS=['#4a90d9','#27ae60','#e74c3c','#f39c12','#9b59b6','#1abc9c','#e67e22'];
+ 
+    async function loadAnalysis(){
+      try{
+        const res=await fetch(`http://localhost:5000/analysis/${userId}`);
+        const data=await res.json();
+        if(!data.total){ document.getElementById('no-data').style.display='block'; document.getElementById('charts-grid').style.display='none'; return; }
+        // Category Pie
+        const catKeys=Object.keys(data.byCategory), catVals=catKeys.map(k=>data.byCategory[k]);
+        new Chart(document.getElementById('catChart'),{type:'doughnut',data:{labels:catKeys,datasets:[{data:catVals,backgroundColor:COLORS,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}});
+        // Monthly Bar
+        const mKeys=Object.keys(data.byMonth), mVals=mKeys.map(k=>data.byMonth[k]);
+        new Chart(document.getElementById('monthChart'),{type:'bar',data:{labels:mKeys,datasets:[{label:'₹ Spent',data:mVals,backgroundColor:'#4a90d9',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+        // Daily Line
+        const dKeys=Object.keys(data.byDay).slice(-14), dVals=dKeys.map(k=>data.byDay[k]);
+        new Chart(document.getElementById('dayChart'),{type:'line',data:{labels:dKeys,datasets:[{label:'₹ Spent',data:dVals,borderColor:'#e74c3c',backgroundColor:'rgba(231,76,60,0.1)',tension:0.4,fill:true,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+      }catch(err){ document.getElementById('no-data').style.display='block'; document.getElementById('charts-grid').style.display='none'; }
+    }
+    loadAnalysis();
+  </script>
+</body>
+</html>

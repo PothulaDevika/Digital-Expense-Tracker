@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Register</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+  <h1>Register</h1>
+  <input id="name" placeholder="Name">
+  <input id="email" type="email" placeholder="Email">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="register()">Register</button>
+  <p id="msg"></p>
+  <p>Already have account? <a href="login.html">Login</a></p>
+</div>
+
+<script>
+async function register(){
+  const name = document.getElementById("name").value;
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+  const msg = document.getElementById("msg");
+
+  if(!name || !email || !password){
+    msg.innerText = "All fields required";
+    msg.style.color="red";
+    return;
+  }
+
+  const res = await fetch("http://localhost:5000/register", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({name,email,password})
+  });
+
+  const text = await res.text();
+  msg.innerText = text;
+
+  if(text.includes("OTP")){
+    msg.style.color="green";
+    localStorage.setItem("email", email); // save email
+    setTimeout(()=>window.location="otp.html", 1000);
+  } else {
+    msg.style.color="red";
+  }
+}
+</script>
+</body>
+</html>
